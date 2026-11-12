@@ -3,10 +3,8 @@ package com.jukescape;
 import java.util.List;
 import net.runelite.api.Client;
 import net.runelite.api.NPC;
-import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarbitID;
-import net.runelite.api.widgets.Widget;
 
 /**
  * Yama: a song for each part of the fight. Yama fights in three phases, and between them the player is moved to fight
@@ -251,8 +249,8 @@ final class YamaMode implements BossMode
 
 	/**
 	 * Whether the screen has started fading back in since the Judge died: it went black and has started to clear, or
-	 * the fade overlay opened and closed, or it's taking too long. As with the Doom's delves, the black layer is fully
-	 * opaque at 0.
+	 * the fade overlay opened and closed, or it's taking too long. Fading out clears the black layer too, so it only
+	 * counts once the screen has been black.
 	 */
 	private boolean fadedBackIn(Client client, int tick)
 	{
@@ -260,22 +258,17 @@ final class YamaMode implements BossMode
 		{
 			return true;
 		}
-		if (client.getWidget(InterfaceID.FadeOverlay.UNIVERSE) == null)
+		if (!ScreenFade.showing(client))
 		{
 			return sawFade;
 		}
 		sawFade = true;
-		Widget fader = client.getWidget(InterfaceID.FadeOverlay.FADER);
-		if (fader == null)
-		{
-			return false;
-		}
-		if (fader.getOpacity() == 0)
+		if (ScreenFade.black(client))
 		{
 			sawBlack = true;
 			return false;
 		}
-		return sawBlack;
+		return sawBlack && ScreenFade.clearing(client);
 	}
 
 	private void readHealth(Client client)

@@ -692,7 +692,16 @@ interface PcmSource extends Closeable
 
 		Flac(Path path) throws IOException
 		{
-			decoder = new FlacDecoder(new BufferedInputStream(Files.newInputStream(path), STREAM_BUFFER));
+			InputStream in = new BufferedInputStream(Files.newInputStream(path), STREAM_BUFFER);
+			try
+			{
+				decoder = new FlacDecoder(in);
+			}
+			catch (IOException e)
+			{
+				in.close(); // Not left open, which on Windows would lock the file
+				throw e;
+			}
 			try
 			{
 				if (decoder.channels > 2)

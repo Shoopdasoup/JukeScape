@@ -6,9 +6,7 @@ import java.util.regex.Pattern;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.events.ChatMessage;
-import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarPlayerID;
-import net.runelite.api.widgets.Widget;
 import net.runelite.client.util.Text;
 
 /**
@@ -114,18 +112,13 @@ final class DelveMode implements BossMode
 
 	/**
 	 * Whether the screen has started fading back in since the arrival message: its black layer is no longer fully
-	 * opaque, or the fade overlay has closed. Confirmed in game: the layer is opaque (0) the tick after arriving,
-	 * about 150 the next as it fades, then gone; the overlay itself sometimes lingers, invisible, for a few more
-	 * ticks. The overlay closes and reopens on the arrival tick itself, so this only counts from the tick after.
+	 * black, or the fade overlay has closed. Confirmed in game: the screen is black the tick after arriving, part
+	 * cleared the next, then the overlay goes. The overlay closes and reopens on the arrival tick itself, so this only
+	 * counts from the tick after.
 	 */
 	private boolean fadedIn(Client client)
 	{
-		if (client.getTickCount() <= arrivalTick)
-		{
-			return false;
-		}
-		Widget fader = client.getWidget(InterfaceID.FadeOverlay.FADER);
-		return client.getWidget(InterfaceID.FadeOverlay.UNIVERSE) == null || (fader != null && fader.getOpacity() > 0);
+		return client.getTickCount() > arrivalTick && (!ScreenFade.showing(client) || ScreenFade.clearing(client));
 	}
 
 	@Override

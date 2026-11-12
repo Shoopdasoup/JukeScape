@@ -26,7 +26,6 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.FontID;
 import net.runelite.api.GameState;
-import net.runelite.api.MidiRequest;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.events.ChatMessage;
@@ -62,17 +61,6 @@ import net.runelite.client.util.Text;
 )
 public class JukeScapePlugin extends Plugin
 {
-	/**
-	 * What the game's own music is turned down to while a replacement plays. At 0 the game drops its track and only
-	 * the settings slider script (which plugins aren't allowed to run, it sends a packet) brings it back. At 1 the
-	 * track keeps playing inaudibly, so restoring is just setting the volume back.
-	 */
-	private static final int MUTED_GAME_VOLUME = 1;
-	/**
-	 * How long after a replacement stops to watch for the game's next song starting, about 6 s. In game it started
-	 * within 2 s.
-	 */
-	private static final int RESTORE_TICKS = 10;
 	private static final int MUSIC_TAB = 13;
 	private static final int MENU_PAGE_SIZE = 4;
 	private static final int NAV_ICON_SIZE = 16;
@@ -113,16 +101,7 @@ public class JukeScapePlugin extends Plugin
 	 */
 	private int lastSlot = -1;
 	private boolean wasAudible;
-	/**
-	 * The game's music volume from before we turned it down, or -1 if we haven't.
-	 */
-	private int savedGameVolume = -1;
-	/**
-	 * After a replacement stops, the game tick until which the game's music volume keeps being put back as the
-	 * game's next song starts, or -1.
-	 */
-	private int restoreUntilTick = -1;
-	private int restoreMidi;
+	private GameMusic gameMusic;
 	private boolean trackListDirty = true;
 
 	@Provides
@@ -154,6 +133,7 @@ public class JukeScapePlugin extends Plugin
 		});
 		engine = new AudioEngine(path -> chat("Couldn't play " + path.getFileName() + ", is it a valid opus/ogg/mp3/flac/wav file?"));
 		library = new Library(engine);
+		gameMusic = new GameMusic(client);
 		loadConfig();
 
 		runIo("read " + Library.DIR, () ->
@@ -195,7 +175,7 @@ public class JukeScapePlugin extends Plugin
 		engine.shutdown();
 		clientThread.invoke(() ->
 		{
-			restoreGameMusic();
+			gameMusic.restore();
 			setNowPlayingFont(false);
 			setTrackListFonts(false);
 			active = null;
@@ -332,7 +312,7 @@ public class JukeScapePlugin extends Plugin
 		{
 			engine.stop();
 			nowPlayingTrack = null;
-			restoreGameMusic();
+			gameMusic.restore();
 			active = null;
 			lastTrack = null;
 			lastVersion = -1;
@@ -404,27 +384,14 @@ public class JukeScapePlugin extends Plugin
 		}
 		engine.setVolume(volume);
 
+		// Keep the game's own track inaudible under a replacement, and put it back after
 		if (active != null)
 		{
-			// Keep the game's own track inaudible. Reading the volume gives the player's setting, not what the track
-			// is playing at (confirmed in game: it reads 75 straight after turning the track down to 1), and the game
-			// puts the track back to the setting whenever its interface changes, like switching side tabs. So turn
-			// it down every frame. At 0 the player muted music themselves and there's nothing to turn down.
-			int setting = client.getMusicVolume();
-			if (setting != 0)
-			{
-				if (setting != MUTED_GAME_VOLUME)
-				{
-					savedGameVolume = setting;
-				}
-				client.setMusicVolume(MUTED_GAME_VOLUME);
-			}
-			restoreUntilTick = -1;
+			gameMusic.keepDown();
 		}
 		else
 		{
-			restoreGameMusic();
-			keepRestoring();
+			gameMusic.keepUp();
 		}
 	}
 
@@ -820,60 +787,6 @@ public class JukeScapePlugin extends Plugin
 		float volume = master * music;
 		// Squared because loudness is perceived logarithmically
 		return Math.max(0f, Math.min(1f, volume * volume * volumeScale));
-	}
-
-	private void restoreGameMusic()
-	{
-		if (savedGameVolume < 0)
-		{
-			return;
-		}
-		// The player's setting still reads back while the track is turned down, so always put the track back to it,
-		// picking up any change made in the settings meanwhile. Only if it somehow reads as turned down, use the
-		// setting from before.
-		int setting = client.getMusicVolume();
-		client.setMusicVolume(setting == MUTED_GAME_VOLUME ? savedGameVolume : setting);
-		savedGameVolume = -1;
-		restoreUntilTick = client.getTickCount() + RESTORE_TICKS;
-		restoreMidi = midiPlaying();
-	}
-
-	/**
-	 * Setting the game's music volume only reaches the song already playing (confirmed in game), but when a
-	 * replacement stops, the game's next song starts a few seconds later, after the old one fades out, and would play
-	 * as quietly as the replacement left it. So for a while, put the volume back again whenever the game's songs
-	 * change, and once more at the end.
-	 */
-	private void keepRestoring()
-	{
-		if (restoreUntilTick < 0)
-		{
-			return;
-		}
-		int midi = midiPlaying();
-		boolean last = client.getTickCount() > restoreUntilTick;
-		if (midi != restoreMidi || last)
-		{
-			restoreMidi = midi;
-			client.setMusicVolume(client.getMusicVolume());
-		}
-		if (last)
-		{
-			restoreUntilTick = -1;
-		}
-	}
-
-	/**
-	 * Which of the game's songs are playing, as a hash: only compared, to see when they change.
-	 */
-	private int midiPlaying()
-	{
-		int hash = 1;
-		for (MidiRequest request : client.getActiveMidiRequests())
-		{
-			hash = hash * 31 + request.getArchiveId() * 2 + (request.isJingle() ? 1 : 0);
-		}
-		return hash;
 	}
 
 	private void setNowPlayingFont(boolean replaced)

@@ -26,11 +26,12 @@ dependencies {
 
 	testImplementation group: 'net.runelite', name: 'client', version: runeLiteVersion
 	testImplementation group: 'net.runelite', name: 'jshell', version: runeLiteVersion
+	testImplementation 'junit:junit:4.13.2'
 }
 
 // The YouTube add-on isn't part of the Plugin Hub plugin (it runs yt-dlp, which Hub plugins aren't allowed to do).
-// It's only built into the developer-mode client that `run` launches. Move youtube-addon/ out of this repository
-// before submitting to the Hub.
+// It's only built into the developer-mode client that `run` launches, and only when youtube-addon/ is there: it's
+// kept out of the GitHub repository (see .gitignore), so a fresh clone builds and runs without it.
 sourceSets {
 	youtube {
 		java.srcDirs = ['youtube-addon/src/main/java']
@@ -55,8 +56,27 @@ tasks.withType(JavaCompile).configureEach {
 	options.release.set(11)
 }
 
+// Tests get a throwaway home folder, so they never touch the real replacements folder (~/.runelite/music-replacer).
+// Each test class runs in its own JVM, since the library folder is fixed when its class loads.
+// `gradlew test -PflacDir=<folder>` also checks every .flac file in that folder against the MD5 stored in it.
+test {
+	def home = layout.buildDirectory.dir('test-home').get().asFile
+	systemProperty 'user.home', home.absolutePath
+	if (project.hasProperty('flacDir')) {
+		systemProperty 'jukescape.flacDir', project.property('flacDir')
+	}
+	forkEvery = 1
+	doFirst {
+		delete home
+	}
+	testLogging {
+		events 'failed'
+		exceptionFormat 'full'
+	}
+}
+
 tasks.register('run', JavaExec) {
-	description = 'Launches RuneLite in developer mode with JukeScape and its YouTube add-on loaded.'
+	description = 'Launches RuneLite in developer mode with JukeScape, and its YouTube add-on if youtube-addon/ is there.'
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.jukescape.JukeScapePluginTest'
 	jvmArgs '-ea'

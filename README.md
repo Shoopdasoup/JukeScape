@@ -53,7 +53,7 @@ Files live in `%USERPROFILE%\.runelite\music-replacer`, the same folder the orig
 `youtube-addon/` holds a second plugin, **JukeScape YouTube**, that adds *A YouTube link* and *A YouTube search* to the Replace and Add song menus.
 Paste a video link, or a playlist link to download up to 200 songs into a track's playlist. Links can also be dragged from a browser onto a track in the side panel, and when started from the panel its prompts are dialogs rather than the chatbox. Playlists and long videos show their length and estimated size and ask before downloading.
 It isn't part of the Plugin Hub plugin: it runs [yt-dlp](https://github.com/yt-dlp/yt-dlp), and Hub plugins aren't allowed to run external programs.
-Move `youtube-addon/` out of this repository before submitting to the Hub.
+It's kept out of this repository too, so a fresh clone builds and runs without it; with a local `youtube-addon/` folder, `gradlew run` loads it as well. To try JukeScape as Plugin Hub users get it, turn **JukeScape YouTube** off in RuneLite's plugin list.
 
 - Install yt-dlp and ffmpeg (`winget install yt-dlp` installs both), then set **yt-dlp path** in the JukeScape YouTube settings if it isn't on your PATH.
 - Downloads keep YouTube's original Opus audio: ffmpeg only repackages it, so there's no quality loss from re-encoding.
@@ -61,7 +61,7 @@ Move `youtube-addon/` out of this repository before submitting to the Hub.
 
 ## Running it
 
-Plugins that aren't on the Plugin Hub run through RuneLite's developer mode. This launches it with JukeScape and the YouTube add-on:
+Plugins that aren't on the Plugin Hub run through RuneLite's developer mode. This launches it with JukeScape (and the YouTube add-on, if you have it):
 
 ```bash
 ./gradlew run
@@ -70,6 +70,20 @@ Plugins that aren't on the Plugin Hub run through RuneLite's developer mode. Thi
 On Windows you can double-click `Launch JukeScape.bat` instead. It points Gradle at a JDK first; edit `JAVA_HOME` at its top if yours is somewhere else.
 
 A JDK 11 or newer is needed to build it. To log in with a Jagex account in developer mode, first follow RuneLite's [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) guide (launcher → *Configure* → add `--insecure-write-credentials`, then log in once through the normal launcher).
+
+### Tests
+
+```bash
+./gradlew test
+```
+
+The tests replay real Doom delves and a Yama kill tick by tick, check profiles, drag and drop, crossfading and the game's own music volume, and decode FLAC files made by a small test encoder that uses every coding the format has. Tests that play sound are skipped on machines without a sound output. They use their own folder under `build/`, never your replacements.
+
+To also check the FLAC decoder against your own files (each FLAC file stores an MD5 of its audio):
+
+```bash
+./gradlew test -PflacDir="C:/Users/you/Music"
+```
 
 ## Credits
 

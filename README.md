@@ -69,6 +69,8 @@ Plugins that aren't on the Plugin Hub run through RuneLite's developer mode. Thi
 
 On Windows you can double-click `Launch JukeScape.bat` instead. It points Gradle at a JDK first; edit `JAVA_HOME` at its top if yours is somewhere else.
 
+The client uses the **Scale** set in RuneLite's launcher (*RuneLite (configure)*), like the normal client does; without it, Java would follow your Windows display scaling. Add `-PuiScale=1.25` (to either command) to try another.
+
 A JDK 11 or newer is needed to build it. To log in with a Jagex account in developer mode, first follow RuneLite's [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) guide (launcher → *Configure* → add `--insecure-write-credentials`, then log in once through the normal launcher).
 
 ### Tests

@@ -81,4 +81,33 @@ tasks.register('run', JavaExec) {
 	mainClass = 'com.jukescape.JukeScapePluginTest'
 	jvmArgs '-ea'
 	args '--developer-mode'
+
+	// The RuneLite launcher applies its Scale setting as a Java option; without it Java follows the Windows display
+	// scaling. Use the launcher's setting, or -PuiScale=<n> to choose one.
+	def scale = project.findProperty('uiScale') ?: launcherScale()
+	if (scale) {
+		jvmArgs "-Dsun.java2d.uiScale=${scale}"
+	}
+}
+
+/**
+ * The Scale set in RuneLite (configure), or null when there's no launcher settings file.
+ */
+def launcherScale() {
+	def localAppData = System.getenv('LOCALAPPDATA')
+	def candidates = [
+		localAppData ? new File(localAppData, 'RuneLite/settings.json') : null,
+		new File(System.getProperty('user.home'), '.runelite/settings.json'),
+	]
+	def settings = candidates.find { it != null && it.isFile() }
+	if (!settings) {
+		return null
+	}
+	try {
+		def scale = new groovy.json.JsonSlurper().parse(settings).scale
+		return scale instanceof Number && scale > 0 ? scale : null
+	}
+	catch (Exception ignored) {
+		return null
+	}
 }

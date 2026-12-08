@@ -82,32 +82,10 @@ tasks.register('run', JavaExec) {
 	jvmArgs '-ea'
 	args '--developer-mode'
 
-	// The RuneLite launcher applies its Scale setting as a Java option; without it Java follows the Windows display
-	// scaling. Use the launcher's setting, or -PuiScale=<n> to choose one.
-	def scale = project.findProperty('uiScale') ?: launcherScale()
+	// The client follows the display's Windows scaling, so it suits whichever monitor it's on. Unlike the RuneLite
+	// launcher, this ignores the launcher's Scale setting. -PuiScale=<n> picks a scale instead.
+	def scale = project.findProperty('uiScale')
 	if (scale) {
 		jvmArgs "-Dsun.java2d.uiScale=${scale}"
-	}
-}
-
-/**
- * The Scale set in RuneLite (configure), or null when there's no launcher settings file.
- */
-def launcherScale() {
-	def localAppData = System.getenv('LOCALAPPDATA')
-	def candidates = [
-		localAppData ? new File(localAppData, 'RuneLite/settings.json') : null,
-		new File(System.getProperty('user.home'), '.runelite/settings.json'),
-	]
-	def settings = candidates.find { it != null && it.isFile() }
-	if (!settings) {
-		return null
-	}
-	try {
-		def scale = new groovy.json.JsonSlurper().parse(settings).scale
-		return scale instanceof Number && scale > 0 ? scale : null
-	}
-	catch (Exception ignored) {
-		return null
 	}
 }

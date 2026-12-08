@@ -1,6 +1,6 @@
 @echo off
 rem Builds JukeScape and launches RuneLite in developer mode with it (and the YouTube add-on, if youtube-addon\ is there).
-rem The client uses the Scale set in RuneLite (configure). Options are passed on to Gradle, e.g. to try another scale:
+rem The client follows the monitor's Windows scaling. Options are passed on to Gradle, e.g. to pick a scale instead:
 rem   "Launch JukeScape.bat" -PuiScale=1.25
 title JukeScape dev
 

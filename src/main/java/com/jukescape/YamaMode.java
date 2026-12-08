@@ -39,6 +39,7 @@ final class YamaMode implements BossMode
 
 	static final String THRONE_OFF = "off";
 	static final String THRONE_ON = "on";
+	static final Option SHARED = BossMode.sharedSongs("part");
 	static final Option THRONE = new Option("throne", "Throne music", List.of(
 		new Choice(THRONE_OFF, "Off", "The Phase 1 song also plays while Yama sits on his throne"),
 		new Choice(THRONE_ON, "On", "A song of its own (part 0) while Yama sits on his throne, before and after the "
@@ -148,7 +149,7 @@ final class YamaMode implements BossMode
 	@Override
 	public List<Option> options()
 	{
-		return List.of(THRONE);
+		return List.of(THRONE, SHARED);
 	}
 
 	private static boolean throneMusic(Library.Entry entry)

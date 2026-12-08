@@ -93,6 +93,30 @@ interface BossMode
 			new String[]{"9+", noun + " 9 and deeper"});
 	}
 
+	String SHARED_KEY = "order";
+	String SHARED_IN_ORDER = "in-order";
+	String SHARED_SHUFFLE = "shuffle";
+
+	/**
+	 * The option every mode offers for songs that share a slot: take turns in list order, or shuffled. Worded with the
+	 * mode's own noun, e.g. "Same-level songs".
+	 */
+	static Option sharedSongs(String noun)
+	{
+		return new Option(SHARED_KEY, "Same-" + noun + " songs", List.of(
+			new Choice(SHARED_IN_ORDER, "In order", "Songs on the same " + noun + " take turns in list order"),
+			new Choice(SHARED_SHUFFLE, "Shuffled", "Songs on the same " + noun + " play in random order, starting with a "
+				+ "random one")));
+	}
+
+	/**
+	 * Whether {@code entry}'s songs that share a slot play shuffled.
+	 */
+	default boolean shuffleShared(Library.Entry entry)
+	{
+		return SHARED_SHUFFLE.equals(entry.options.get(SHARED_KEY));
+	}
+
 	/**
 	 * Settings the mode offers per profile, shown as advanced options in the panel.
 	 */

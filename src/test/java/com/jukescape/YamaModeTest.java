@@ -142,6 +142,18 @@ public class YamaModeTest
 	}
 
 	@Test
+	public void songsSharingAPartCanBeShuffled() throws Exception
+	{
+		Library.Entry e = signHere("P1", "J1");
+		assertTrue(e.bossMode.options().contains(YamaMode.SHARED));
+		assertEquals("Same-part songs", YamaMode.SHARED.label);
+		assertTrue(!e.bossMode.shuffleShared(e));
+		library.setOption(SIGN_HERE, BossMode.SHARED_KEY, BossMode.SHARED_SHUFFLE);
+		e = library.get(SIGN_HERE);
+		assertTrue(e.bossMode.shuffleShared(e));
+	}
+
+	@Test
 	public void partZeroIsOnlyAllowedWhereNumbersStartAtZero()
 	{
 		assertTrue(rejects("0", 1));

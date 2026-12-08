@@ -171,6 +171,25 @@ public class DelveModeTest
 		assertTrue(Files.exists(Library.DIR.resolve("The Doom/Main/.slots")));
 	}
 
+	@Test
+	public void songsSharingALevelCanBeShuffled() throws Exception
+	{
+		doom("Calm", "A", "B");
+		spec("A", "5-7");
+		spec("B", "5-7");
+		Library.Entry e = library.get(DOOM);
+		assertTrue(e.bossMode.options().contains(DelveMode.SHARED));
+		assertEquals("Same-level songs", DelveMode.SHARED.label);
+		assertEquals("in order by default", BossMode.SHARED_IN_ORDER, DelveMode.SHARED.current(e).value);
+		assertFalse(e.bossMode.shuffleShared(e));
+		assertEquals("A, B", TestSupport.names(SlotPlan.songsFor(5, e)));
+
+		library.setOption(DOOM, BossMode.SHARED_KEY, BossMode.SHARED_SHUFFLE);
+		e = library.get(DOOM);
+		assertTrue(e.bossMode.shuffleShared(e));
+		assertEquals("the same songs, just shuffled", "A, B", TestSupport.names(SlotPlan.songsFor(5, e)));
+	}
+
 	/**
 	 * The descent from level 1 to 2, with ticks from the logged run.
 	 */

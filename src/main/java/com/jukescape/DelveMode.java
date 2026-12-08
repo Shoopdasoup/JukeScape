@@ -34,6 +34,7 @@ final class DelveMode implements BossMode
 
 	static final String SWITCH_ON_ARRIVAL = "arrival";
 	static final String SWITCH_ON_SPAWN = "spawn";
+	static final Option SHARED = BossMode.sharedSongs("level");
 	static final Option SWITCH = new Option("switch", "Song changes", List.of(
 		new Choice(SWITCH_ON_ARRIVAL, "On arrival", "As the screen starts fading in on the new delve"),
 		new Choice(SWITCH_ON_SPAWN, "When the Doom appears", "A few seconds after arriving, when the fight starts")));
@@ -88,7 +89,7 @@ final class DelveMode implements BossMode
 	@Override
 	public List<Option> options()
 	{
-		return List.of(SWITCH);
+		return List.of(SWITCH, SHARED);
 	}
 
 	@Override

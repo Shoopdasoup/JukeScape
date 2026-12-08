@@ -367,7 +367,7 @@ public class JukeScapePlugin extends Plugin
 			{
 				if (slot >= 0)
 				{
-					engine.play(SlotPlan.songsFor(slot, active), false);
+					engine.play(SlotPlan.songsFor(slot, active), active.bossMode.shuffleShared(active));
 				}
 				else
 				{
